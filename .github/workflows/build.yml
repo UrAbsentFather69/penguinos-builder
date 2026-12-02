@@ -9,17 +9,11 @@ jobs:
     steps:
       - name: Free up disk space
         run: |
+          sudo swapoff -a || true
+          sudo rm -f /swapfile
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost /usr/local/graalvm /usr/local/share/chromium
           sudo docker system prune -af || true
           df -h
-
-      - name: Setup 32GB Swap
-        run: |
-          sudo fallocate -l 32G /swapfile
-          sudo chmod 600 /swapfile
-          sudo mkswap /swapfile
-          sudo swapon /swapfile
-          free -h
 
       - name: Install build dependencies
         run: |
@@ -38,6 +32,14 @@ jobs:
           repo sync -c -j$(nproc --all) --force-sync --no-clone-bundle --no-tags
           rm -rf .repo
           df -h
+
+      - name: Setup Swap
+        run: |
+          sudo fallocate -l 16G /swapfile || sudo dd if=/dev/zero of=/swapfile bs=1G count=16
+          sudo chmod 600 /swapfile
+          sudo mkswap /swapfile
+          sudo swapon /swapfile
+          free -h
 
       - name: Lunch & Build
         run: |
