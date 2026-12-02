@@ -1,49 +1,61 @@
-name: Build PenguinOS fogos
+<?xml version="1.0" encoding="UTF-8"?>
+<manifest>
+  <remote name="user" fetch="https://github.com/UrAbsentFather69/" />
+  <remote name="sedona61" fetch="https://github.com/Motorola-Sedona61/" />
+  <remote name="gh" fetch="https://github.com/" />
 
-on:
-  workflow_dispatch:
+  <!-- Keep Vanilla (skip GMS if using Project-PenguinOS manifest) -->
+  <remove-project name="android_vendor_google_gms" optional="true" />
 
-jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Free up disk space
-        run: |
-          sudo swapoff -a || true
-          sudo rm -f /swapfile
-          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost /usr/local/graalvm /usr/local/share/chromium
-          sudo docker system prune -af || true
-          df -h
+  <!-- Your converted fogos & sm6375-common trees -->
+  <remove-project path="device/motorola/fogos" optional="true" />
+  <project name="android_device_motorola_fogos" path="device/motorola/fogos" remote="user" revision="refs/heads/lineage-24.0" />
+  <remove-project path="device/motorola/sm6375-common" optional="true" />
+  <project name="android_device_motorola_sm6375-common" path="device/motorola/sm6375-common" remote="user" revision="refs/heads/lineage-24.0" />
 
-      - name: Install build dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y git-core gnupg flex bison build-essential zip curl zlib1g-dev libc6-dev-i386 x11proto-core-dev libx11-dev lib32z1-dev libgl1-mesa-dev libxml2-utils xsltproc unzip fontconfig git-lfs python3
-          sudo curl -sSL -o /usr/local/bin/repo https://storage.googleapis.com/git-repo-downloads/repo
-          sudo chmod a+x /usr/local/bin/repo
-          git config --global user.name "UrAbsentFather69"
-          git config --global user.email "UrAbsentFather69@users.noreply.github.com"
+  <!-- Untouched 6.1 Kernel & Vendor Blobs -->
+  <remove-project path="device/motorola/fogos-kernel" optional="true" />
+  <project name="android_device_motorola_fogos-kernel" path="device/motorola/fogos-kernel" remote="sedona61" revision="refs/heads/lineage-24.0" />
+  <remove-project path="vendor/motorola/fogos" optional="true" />
+  <project name="proprietary_vendor_motorola_fogos" path="vendor/motorola/fogos" remote="sedona61" revision="refs/heads/lineage-24.0" />
+  <remove-project path="vendor/motorola/sm6375-common" optional="true" />
+  <project name="proprietary_vendor_motorola_sm6375-common" path="vendor/motorola/sm6375-common" remote="sedona61" revision="refs/heads/lineage-24.0" />
+  <project name="proprietary_vendor_motorola_dolby" path="vendor/motorola/dolby" remote="sedona61" revision="refs/heads/lineage-24.0" clone-depth="1" />
 
-      - name: Init & Sync PenguinOS
-        run: |
-          mkdir -p ~/penguin && cd ~/penguin
-          repo init -u https://github.com/Project-PenguinOS/manifest.git -b celerity --depth=1 --git-lfs
-          git clone https://github.com/UrAbsentFather69/local_manifests.git .repo/local_manifests
-          repo sync -c -j$(nproc --all) --force-sync --no-clone-bundle --no-tags
-          rm -rf .repo
-          df -h
+  <!-- Untouched Moto Camera -->
+  <project name="project-moon-gazer/vendor_motorola_camera" path="vendor/motorola/camera" remote="gh" revision="refs/heads/main" clone-depth="1" />
 
-      - name: Setup Swap
-        run: |
-          sudo fallocate -l 16G /swapfile || sudo dd if=/dev/zero of=/swapfile bs=1G count=16
-          sudo chmod 600 /swapfile
-          sudo mkswap /swapfile
-          sudo swapon /swapfile
-          free -h
+  <!-- Untouched SM6375 6.1 QCOM HALs -->
+  <remove-project path="vendor/qcom/opensource/healthd-ext" optional="true" />
+  <project name="android_vendor_qcom_opensource_healthd-ext" path="vendor/qcom/opensource/healthd-ext" remote="sedona61" revision="refs/heads/lineage-24.0-6.1" />
+  <remove-project path="hardware/qcom-caf/bootctrl" optional="true" />
+  <project name="android_hardware_qcom_bootctrl" path="hardware/qcom-caf/bootctrl" remote="sedona61" revision="refs/heads/lineage-24.0-6.1" />
+  <remove-project path="hardware/qcom-caf/common" optional="true" />
+  <project name="android_hardware_qcom_common" path="hardware/qcom-caf/common" remote="sedona61" revision="refs/heads/lineage-24.0-6.1">
+    <linkfile src="os_pickup_qssi.bp" dest="hardware/qcom-caf/sm6375-6.1/Android.bp" />
+  </project>
+  <remove-project path="hardware/qcom-caf/fogos-legacy-audio" optional="true" />
+  <project name="android_hardware_qcom_audio" path="hardware/qcom-caf/fogos-legacy-audio" remote="sedona61" revision="refs/heads/lineage-24.0-6.1" />
+  <remove-project path="hardware/qcom-caf/sm6375-6.1/display" optional="true" />
+  <project name="android_hardware_qcom_display" path="hardware/qcom-caf/sm6375-6.1/display" remote="sedona61" revision="refs/heads/lineage-24.0-6.1" />
+  <remove-project path="hardware/qcom-caf/thermal" optional="true" />
+  <project name="android_hardware_qcom_thermal" path="hardware/qcom-caf/thermal" remote="sedona61" revision="refs/heads/lineage-24.0-6.1" />
+  <remove-project path="hardware/qcom-caf/sm6375-6.1/audio/primary-hal" optional="true" />
+  <project name="android_hardware_qcom_audio_ar" path="hardware/qcom-caf/sm6375-6.1/audio/primary-hal" remote="sedona61" revision="refs/heads/lineage-24.0-6.1" />
+  <remove-project path="hardware/qcom-caf/sm6375-6.1/audio/pal" optional="true" />
+  <project name="android_vendor_qcom_opensource_arpal_lx" path="hardware/qcom-caf/sm6375-6.1/audio/pal" remote="sedona61" revision="refs/heads/lineage-24.0-6.1" />
+  <remove-project path="hardware/qcom-caf/sm6375-6.1/audio/agm" optional="true" />
+  <project name="android_vendor_qcom_opensource_agm" path="hardware/qcom-caf/sm6375-6.1/audio/agm" remote="sedona61" revision="refs/heads/lineage-24.0-6.1" />
+  <remove-project path="hardware/qcom-caf/sm6375-6.1/audio/graphservices" optional="true" />
+  <project name="android_vendor_qcom_opensource_audioreach_graphservices" path="hardware/qcom-caf/sm6375-6.1/audio/graphservices" remote="sedona61" revision="refs/heads/lineage-24.0-6.1" />
+  <remove-project path="hardware/qcom-caf/sm6375-6.1/data-ipa-cfg-mgr" optional="true" />
+  <project name="android_vendor_qcom_opensource_data_ipa_cfg_mgr" path="hardware/qcom-caf/sm6375-6.1/data-ipa-cfg-mgr" remote="sedona61" revision="refs/heads/lineage-24.0-6.1" />
+  <remove-project path="hardware/qcom-caf/sm6375-6.1/dataipa" optional="true" />
+  <project name="android_vendor_qcom_opensource_dataipa" path="hardware/qcom-caf/sm6375-6.1/dataipa" remote="sedona61" revision="refs/heads/lineage-24.0-6.1" />
 
-      - name: Lunch & Build
-        run: |
-          cd ~/penguin
-          source build/envsetup.sh
-          lunch aospa_fogos-cp2a-userdebug
-          mka bacon
+  <!-- Hardware (Motorola & NFC) -->
+  <remove-project path="hardware/motorola" optional="true" />
+  <project name="LineageOS/android_hardware_motorola" path="hardware/motorola" remote="gh" revision="50e65e5fd3ede70dd6417a9dbfe0ce5d798c626e" />
+  <remove-project path="hardware/samsung_slsi/nfc" optional="true" />
+  <project name="LineageOS/android_hardware_samsung_slsi_nfc" path="hardware/samsung_slsi/nfc" remote="gh" revision="88490b4408246e6c10ef1a6942844796f66dee5e" />
+</manifest>
