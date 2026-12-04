@@ -28,10 +28,36 @@ jobs:
         run: |
           mkdir -p ~/penguin && cd ~/penguin
           repo init -u https://github.com/Project-PenguinOS/manifest.git -b celerity --depth=1 --git-lfs
-          git clone https://github.com/UrAbsentFather69/local_manifests.git .repo/local_manifests
-          repo sync -c -j$(nproc --all) --force-sync --no-clone-bundle --no-tags
-          rm -rf .repo
-          df -h
+          git clone https://github.com/UrAbsentFather69/local_manifests.git -b main .repo/local_manifests
+          repo sync -c -j$(nproc --all) --force-sync --no-clone-bundle --no-tags --depth=1
+
+      - name: Apply Bringup Patches
+        run: |
+          cd ~/penguin
+          git clone https://github.com/UrAbsentFather69/penguin-fogos-patches.git /tmp/patches
+          
+          # Automatically apply patches to their matching folders
+          apply_patch() {
+            local patch_file="$1"
+            local target_dir="$2"
+            if [ -f "/tmp/patches/$patch_file" ] && [ -d "$target_dir" ]; then
+              echo "Applying $patch_file to $target_dir..."
+              git -C "$target_dir" apply --whitespace=nowarn --ignore-whitespace "/tmp/patches/$patch_file" || true
+            fi
+          }
+
+          apply_patch "frameworks_av.patch" "frameworks/av"
+          apply_patch "build_soong.patch" "build/soong"
+          apply_patch "hardware_qcom-caf_common.patch" "hardware/qcom-caf/common"
+          apply_patch "hardware_qcom-caf_sm6375-6.1_display.patch" "hardware/qcom-caf/sm6375-6.1/display"
+          apply_patch "hardware_qcom-caf_sm6375-6.1_audio_pal.patch" "hardware/qcom-caf/sm6375-6.1/audio/pal"
+          apply_patch "hardware_qcom-caf_bootctrl.patch" "hardware/qcom-caf/bootctrl"
+          apply_patch "hardware_qcom_wlan.patch" "hardware/qcom/wlan"
+          apply_patch "vendor_qcom_opensource_recovery-ext.patch" "vendor/qcom/opensource/recovery-ext"
+          apply_patch "vendor_qcom_opensource_softap.patch" "vendor/qcom/opensource/softap"
+          apply_patch "vendor_qcom_opensource_core-utils.patch" "vendor/qcom/opensource/core-utils"
+          apply_patch "packages_resources_devicesettings.patch" "packages/resources/devicesettings"
+          apply_patch "hardware_lineage_compat.patch" "hardware/lineage/compat"
 
       - name: Setup Swap
         run: |
@@ -46,4 +72,5 @@ jobs:
           cd ~/penguin
           source build/envsetup.sh
           lunch aospa_fogos-cp2a-userdebug
-          mka bacon
+          export USE_RBE=false
+          m otapackage
